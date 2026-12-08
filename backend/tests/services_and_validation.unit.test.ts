@@ -156,4 +156,58 @@ describe('MarketMitra Phase 2 Unit & Logic Tests (Offline-Safe)', () => {
     expect(research.sources).toEqual([]);
     expect(research.disclaimer.toLowerCase()).toContain('no live external market data');
   });
+
+  it('parses Serper shopping & organic search results into live Market Research with INR price range', async () => {
+    vi.spyOn(env, 'MARKET_RESEARCH_PROVIDER', 'get').mockReturnValue('serper');
+    vi.spyOn(env, 'SERPER_API_KEY', 'get').mockReturnValue('b258600000000000000000000000000000000000');
+    vi.spyOn(env, 'LLM_API_KEY', 'get').mockReturnValue('');
+
+    vi.spyOn(axios, 'post').mockImplementation(async (url: string) => {
+      if (url.includes('/shopping')) {
+        return {
+          data: {
+            shopping: [
+              {
+                title: 'Handmade Leather Bi-Fold Wallet',
+                link: 'https://example.com/shop-wallet',
+                price: '₹899.00',
+                source: 'Artisan Store',
+              },
+              {
+                title: 'Brown Genuine Leather Wallet',
+                link: 'https://example.com/shop-wallet-2',
+                price: '₹1,499',
+                source: 'Craft House',
+              },
+            ],
+          },
+        } as any;
+      }
+      return {
+        data: {
+          organic: [
+            {
+              title: 'Best Handmade Leather Wallets India',
+              link: 'https://example.com/guide',
+              snippet: 'Top leather wallets starting at ₹650 in India.',
+            },
+          ],
+        },
+      } as any;
+    });
+
+    const research = await MarketResearchService.researchMarket({
+      sellerId: '507f1f77bcf86cd799439011',
+      productName: 'Handmade Leather Wallet',
+      category: 'Leather Crafts & Footwear',
+      description: 'Brown genuine leather wallet',
+      currentPrice: 799,
+    });
+
+    expect(research.isLiveResearch).toBe(true);
+    expect(research.sources.length).toBe(3);
+    expect(research.priceRange.min).toBe(650);
+    expect(research.priceRange.max).toBe(1499);
+    expect(research.researchProvider).toContain('Serper');
+  });
 });

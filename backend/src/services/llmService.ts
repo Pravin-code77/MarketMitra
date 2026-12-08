@@ -73,6 +73,7 @@ export class LLMService {
     const provider = env.LLM_PROVIDER?.toLowerCase() || 'gemini';
 
     // If API key is available, call the real AI provider
+    if (apiKey) {
       try {
         if (provider === 'gemini') {
           return await this.callGemini(input, apiKey);
@@ -89,6 +90,7 @@ export class LLMService {
         fallback.providerUsed = `Linguistic Engine (Fallback due to ${provider.toUpperCase()} API response)`;
         return fallback;
       }
+    }
 
     // When API key is not configured, generate realistic linguistic listing
     // and explicitly inform seller/architect that mock fallback is active.

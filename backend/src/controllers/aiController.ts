@@ -269,11 +269,16 @@ export const transcribeAudio = async (
       data: result,
     });
   } catch (error: any) {
-    if (error.message?.includes('SPEECH_NOT_CONFIGURED')) {
+    if (
+      error.message?.includes('SPEECH_NOT_CONFIGURED') ||
+      error.message?.includes('SPEECH_BACKEND_UNAVAILABLE')
+    ) {
       res.status(400).json({
         success: false,
         isConfigError: true,
-        message: error.message.replace('SPEECH_NOT_CONFIGURED: ', ''),
+        message: error.message
+          .replace('SPEECH_NOT_CONFIGURED: ', '')
+          .replace('SPEECH_BACKEND_UNAVAILABLE: ', ''),
       });
       return;
     }

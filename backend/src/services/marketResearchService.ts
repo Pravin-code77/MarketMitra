@@ -152,33 +152,63 @@ export class MarketResearchService {
       (providerPref === 'serper' || (providerPref === 'auto' && env.SERPER_API_KEY)) &&
       env.SERPER_API_KEY
     ) {
-      const resp = await withRetry(() =>
-        axios.post(
-          'https://google.serper.dev/search',
-          { q: query, gl: 'in', hl: 'en', num: 8 },
-          {
-            headers: {
-              'X-API-KEY': env.SERPER_API_KEY,
-              'Content-Type': 'application/json',
-            },
-            timeout: env.EXTERNAL_API_TIMEOUT_MS,
-          }
-        )
-      );
+      const serperHeaders = {
+        'X-API-KEY': env.SERPER_API_KEY,
+        'Content-Type': 'application/json',
+      };
 
-      const organic = Array.isArray(resp.data?.organic) ? resp.data.organic : [];
-      const items: RawSearchItem[] = organic
-        .filter((r: any) => r.title && r.link)
-        .slice(0, 8)
-        .map((r: any) => ({
-          title: String(r.title),
-          url: String(r.link),
-          snippet: String(r.snippet || ''),
-          priceText: r.priceRange || r.currency || undefined,
-          extractedPrice: this.extractInrPrice(`${r.title} ${r.snippet || ''}`),
-        }));
+      const [searchRes, shoppingRes] = await Promise.allSettled([
+        withRetry(() =>
+          axios.post(
+            'https://google.serper.dev/search',
+            { q: query, gl: 'in', hl: 'en', num: 6 },
+            { headers: serperHeaders, timeout: env.EXTERNAL_API_TIMEOUT_MS }
+          )
+        ),
+        withRetry(() =>
+          axios.post(
+            'https://google.serper.dev/shopping',
+            { q: query.replace(/\s+India online price features$/i, ''), gl: 'in', hl: 'en', num: 8 },
+            { headers: serperHeaders, timeout: env.EXTERNAL_API_TIMEOUT_MS }
+          )
+        ),
+      ]);
 
-      return { items, provider: 'Serper Google Search API' };
+      const shoppingItems: RawSearchItem[] =
+        shoppingRes.status === 'fulfilled' && Array.isArray(shoppingRes.value.data?.shopping)
+          ? shoppingRes.value.data.shopping
+              .filter((r: any) => r.title && (r.link || r.productId))
+              .slice(0, 6)
+              .map((r: any) => ({
+                title: String(r.title),
+                url: String(r.link || `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(r.title)}`),
+                snippet: String(r.source ? `Seller/Store: ${r.source}` : ''),
+                priceText: r.price ? String(r.price) : undefined,
+                extractedPrice: this.extractInrPrice(String(r.price || '')),
+              }))
+          : [];
+
+      const organicItems: RawSearchItem[] =
+        searchRes.status === 'fulfilled' && Array.isArray(searchRes.value.data?.organic)
+          ? searchRes.value.data.organic
+              .filter((r: any) => r.title && r.link)
+              .slice(0, 5)
+              .map((r: any) => ({
+                title: String(r.title),
+                url: String(r.link),
+                snippet: String(r.snippet || ''),
+                priceText: r.priceRange || r.currency || undefined,
+                extractedPrice: this.extractInrPrice(`${r.title} ${r.snippet || ''}`),
+              }))
+          : [];
+
+      const merged = [...shoppingItems, ...organicItems].slice(0, 10);
+      if (merged.length === 0) {
+        if (searchRes.status === 'rejected') throw searchRes.reason;
+        if (shoppingRes.status === 'rejected') throw shoppingRes.reason;
+      }
+
+      return { items: merged, provider: 'Serper Google Search & Shopping API' };
     }
 
     if (

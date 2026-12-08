@@ -4,6 +4,15 @@ import path from 'path';
 // Load .env from backend directory
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
+// Detect whether a user-provided `SerpAPI=` key is a 40-char Serper.dev key vs a 64-char SerpAPI key
+const rawLegacySerpKey = process.env.SerpAPI?.trim() || '';
+const looksLikeSerperKey = /^[a-f0-9]{40}$/i.test(rawLegacySerpKey);
+
+const resolvedSerperKey =
+  process.env.SERPER_API_KEY?.trim() || (looksLikeSerperKey ? rawLegacySerpKey : '');
+const resolvedSerpApiKey =
+  process.env.SERPAPI_API_KEY?.trim() || (!looksLikeSerperKey ? rawLegacySerpKey : '');
+
 export const env = {
   PORT: process.env.PORT ? parseInt(process.env.PORT, 10) : 5000,
   MONGODB_URI: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/marketmitra',
@@ -23,16 +32,16 @@ export const env = {
   // Market Research API configuration (supports Serper, SerpAPI, Google Custom Search)
   MARKET_RESEARCH_PROVIDER: (
     process.env.MARKET_RESEARCH_PROVIDER ||
-    (process.env.SERPER_API_KEY
+    (resolvedSerperKey
       ? 'serper'
-      : process.env.SERPAPI_API_KEY || process.env.SerpAPI
+      : resolvedSerpApiKey
       ? 'serpapi'
       : process.env.GOOGLE_CSE_API_KEY
       ? 'google_cse'
       : 'auto')
   ).toLowerCase(),
-  SERPER_API_KEY: process.env.SERPER_API_KEY || '',
-  SERPAPI_API_KEY: process.env.SERPAPI_API_KEY || process.env.SerpAPI || '',
+  SERPER_API_KEY: resolvedSerperKey,
+  SERPAPI_API_KEY: resolvedSerpApiKey,
   GOOGLE_CSE_API_KEY: process.env.GOOGLE_CSE_API_KEY || '',
   GOOGLE_CSE_CX: process.env.GOOGLE_CSE_CX || '',
 

@@ -94,6 +94,7 @@ describe('MarketMitra Phase 2 Integration Tests: AI Intelligence & Marketplace P
   });
 
   it('runs Market Research (mocked live SerpAPI) and Listing Optimization', async () => {
+    vi.spyOn(env, 'MARKET_RESEARCH_PROVIDER', 'get').mockReturnValue('serpapi');
     vi.spyOn(env, 'SERPAPI_API_KEY', 'get').mockReturnValue('mock_serpapi_key');
     vi.spyOn(env, 'LLM_API_KEY', 'get').mockReturnValue('');
     vi.spyOn(axios, 'get').mockResolvedValueOnce({
@@ -148,6 +149,7 @@ describe('MarketMitra Phase 2 Integration Tests: AI Intelligence & Marketplace P
 
     expect(optRes.status).toBe(200);
     expect(optRes.body.data.optimizationResult.qualityScore.total).toBeGreaterThan(0);
+    vi.restoreAllMocks();
   });
 
   it('enforces product ownership and seller authorization across approve, publish, and status endpoints', async () => {
