@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Production build artifacts
+dist/
+*/dist/
+
+# Environment files (keep credentials private)
+.env
+backend/.env
+frontend/.env
+*.env.local
+
+# Temporary audio uploads
+backend/uploads/audio/
+
+# System and logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db

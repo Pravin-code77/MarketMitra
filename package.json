@@ -1,0 +1,14 @@
+{
+  "name": "marketmitra",
+  "version": "1.0.0",
+  "description": "MarketMitra — AI-Driven Multilingual Digital Market Linkage Platform for Small Businesses",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "test:backend": "npm --prefix backend test",
+    "seed": "npm --prefix backend run seed"
+  },
+  "keywords": ["multilingual", "ecommerce", "ai", "marathi", "hindi", "english", "mern"]
+}
