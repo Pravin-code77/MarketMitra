@@ -287,10 +287,17 @@ export const Marketplaces: React.FC = () => {
               </div>
               <button
                 onClick={handleStartAmazonOAuth}
-                disabled={actionLoading}
-                className="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                disabled={actionLoading || !overview?.amazonConfig.oauthConfigured}
+                title={
+                  !overview?.amazonConfig.oauthConfigured
+                    ? 'Configure AMAZON_LWA_CLIENT_ID, AMAZON_LWA_CLIENT_SECRET, and AMAZON_SP_API_APP_ID first'
+                    : 'Authorize via Amazon Seller Central'
+                }
+                className="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Connect with Amazon OAuth
+                {overview?.amazonConfig.oauthConfigured
+                  ? 'Connect with Amazon OAuth'
+                  : 'OAuth Env Keys Required'}
               </button>
             </div>
 
@@ -364,6 +371,42 @@ export const Marketplaces: React.FC = () => {
               </button>
             </div>
           </div>
+
+          {/* Setup Guide for Amazon LWA / SP-API Credentials */}
+          <details className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-700">
+            <summary className="font-bold text-slate-900 cursor-pointer">
+              How to get AMAZON_LWA_CLIENT_ID, AMAZON_LWA_CLIENT_SECRET & AMAZON_SP_API_APP_ID
+            </summary>
+            <ol className="list-decimal pl-5 mt-3 space-y-1.5 leading-relaxed">
+              <li>
+                Sign in to <strong>Amazon Seller Central India</strong> (<code>sellercentral.amazon.in</code>) with a{' '}
+                <strong>Professional Seller</strong> account.
+              </li>
+              <li>
+                Go to <strong>Apps &amp; Services → Develop Apps</strong> (or register via the{' '}
+                <strong>Solution Provider Portal</strong> if building a multi-seller app) and complete Developer
+                Registration (PAN/GST &amp; security profile).
+              </li>
+              <li>
+                Click <strong>Add new app client</strong>, choose <strong>SP-API</strong>, and select roles including{' '}
+                <em>Product Listing</em> and <em>Catalog</em>. Set OAuth Redirect URI to{' '}
+                <code>http://localhost:5000/api/marketplaces/amazon/callback</code>.
+              </li>
+              <li>
+                Copy <strong>LWA Client Identifier</strong> (<code>amzn1.application-oa2-client...</code>) →{' '}
+                <code>AMAZON_LWA_CLIENT_ID</code>.
+              </li>
+              <li>
+                Copy <strong>LWA Client Secret</strong> (<code>amzn1.oa2-cs.v1...</code>) →{' '}
+                <code>AMAZON_LWA_CLIENT_SECRET</code>.
+              </li>
+              <li>
+                Copy your app&apos;s <strong>Application ID</strong> (<code>amzn1.sp.solution...</code> from the Develop Apps
+                page URL or App Details) → <code>AMAZON_SP_API_APP_ID</code>, and your Merchant Token →{' '}
+                <code>AMAZON_SELLER_ID</code>.
+              </li>
+            </ol>
+          </details>
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 import { IProduct } from '../models/Product.js';
 import {
   buildAmazonListingsItemPayload,
+  getEffectiveProductSpecs,
   resolveAmazonCategorySpec,
 } from '../integrations/amazon/amazonAttributeMapper.js';
 import { MarketplaceValidationResult } from '../integrations/marketplaces/IMarketplaceAdapter.js';
@@ -14,13 +15,15 @@ export class ListingValidationService {
     const errors: string[] = [];
     const warnings: string[] = [];
 
-    const categorySpec = resolveAmazonCategorySpec(
-      product.optimizationResult?.recommendedCategory || product.category
-    );
-
     const title = (product.generatedTitle || '').trim();
     const description = (product.generatedDescription || '').trim();
     const features = product.generatedFeatures || [];
+    const effective = getEffectiveProductSpecs(product);
+
+    const categorySpec = resolveAmazonCategorySpec(
+      product.optimizationResult?.recommendedCategory || product.category,
+      `${title} ${product.originalDescription || ''}`
+    );
 
     if (!title || title.length < 10) {
       errors.push('Optimized English product title (at least 10 characters) is required.');
@@ -52,7 +55,7 @@ export class ListingValidationService {
       );
     }
 
-    if (!product.manufacturingLocation || !product.manufacturingLocation.trim()) {
+    if (!effective.origin) {
       warnings.push(
         'Manufacturing location / Country of Origin was not explicitly filled; defaulting to India (IN).'
       );

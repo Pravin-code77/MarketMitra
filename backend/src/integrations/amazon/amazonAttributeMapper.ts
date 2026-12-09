@@ -9,34 +9,106 @@ export interface AmazonCategorySpec {
   }>;
 }
 
+export function getEffectiveProductSpecs(product: IProduct) {
+  const attrs = product.attributes || {};
+  return {
+    material: (
+      product.material ||
+      attrs.material ||
+      attrs.fabric ||
+      ''
+    )
+      .toString()
+      .trim(),
+    color: (product.color || attrs.color || '').toString().trim(),
+    dimensions: (
+      product.dimensions ||
+      attrs.dimensions ||
+      attrs.length ||
+      attrs.size ||
+      ''
+    )
+      .toString()
+      .trim(),
+    weight: (
+      product.weight ||
+      attrs.weight ||
+      attrs.packWeight ||
+      ''
+    )
+      .toString()
+      .trim(),
+    origin: (product.manufacturingLocation || attrs.origin || '')
+      .toString()
+      .trim(),
+  };
+}
+
 const CATEGORY_MAP: Array<{ match: RegExp; spec: AmazonCategorySpec }> = [
   {
     match: /(wallet|bag|luggage|handbag|purse|leather)/i,
     spec: {
       productType: 'WALLET',
       requiredFields: [
-        { key: 'material', label: 'Material (e.g., Leather, Cotton Canvas)', check: (p) => Boolean(p.material?.trim()) },
-        { key: 'color', label: 'Color', check: (p) => Boolean(p.color?.trim()) },
+        {
+          key: 'material',
+          label: 'Material (e.g., Leather, Cotton Canvas)',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).material),
+        },
+        {
+          key: 'color',
+          label: 'Color',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).color),
+        },
       ],
     },
   },
   {
-    match: /(saree|textile|clothing|apparel|kurta|fabric|handloom|shawl)/i,
+    match: /(saree|साडी|साड़ी|lehenga|dupatta)/i,
     spec: {
       productType: 'SAREE',
       requiredFields: [
-        { key: 'material', label: 'Fabric / Material composition', check: (p) => Boolean(p.material?.trim()) },
-        { key: 'color', label: 'Primary color', check: (p) => Boolean(p.color?.trim()) },
+        {
+          key: 'material',
+          label: 'Fabric / Material composition',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).material),
+        },
+        {
+          key: 'color',
+          label: 'Primary color',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).color),
+        },
       ],
     },
   },
   {
-    match: /(pottery|terracotta|earthenware|home|decor|pooja|wood|carving|utensil|kitchen)/i,
+    match: /(clothing|apparel|kurta|shirt|shawl|garment|dress)/i,
+    spec: {
+      productType: 'SHIRT',
+      requiredFields: [
+        {
+          key: 'material',
+          label: 'Fabric / Material composition',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).material),
+        },
+        {
+          key: 'color',
+          label: 'Primary color',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).color),
+        },
+      ],
+    },
+  },
+  {
+    match: /(pottery|terracotta|earthenware|home|decor|pooja|wood|carving|utensil|kitchen|handicraft|textile)/i,
     spec: {
       productType: 'HOME',
       requiredFields: [
-        { key: 'material', label: 'Material', check: (p) => Boolean(p.material?.trim()) },
-        { key: 'dimensions', label: 'Dimensions / Size', check: (p) => Boolean(p.dimensions?.trim()) },
+        {
+          key: 'material',
+          label: 'Material',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).material),
+        },
       ],
     },
   },
@@ -45,7 +117,11 @@ const CATEGORY_MAP: Array<{ match: RegExp; spec: AmazonCategorySpec }> = [
     spec: {
       productType: 'GROCERY',
       requiredFields: [
-        { key: 'weight', label: 'Net weight / volume', check: (p) => Boolean(p.weight?.trim()) },
+        {
+          key: 'weight',
+          label: 'Net weight / volume',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).weight),
+        },
       ],
     },
   },
@@ -54,9 +130,21 @@ const CATEGORY_MAP: Array<{ match: RegExp; spec: AmazonCategorySpec }> = [
     spec: {
       productType: 'SHOES',
       requiredFields: [
-        { key: 'material', label: 'Outer/sole material', check: (p) => Boolean(p.material?.trim()) },
-        { key: 'dimensions', label: 'Size', check: (p) => Boolean(p.dimensions?.trim()) },
-        { key: 'color', label: 'Color', check: (p) => Boolean(p.color?.trim()) },
+        {
+          key: 'material',
+          label: 'Outer/sole material',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).material),
+        },
+        {
+          key: 'dimensions',
+          label: 'Size',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).dimensions),
+        },
+        {
+          key: 'color',
+          label: 'Color',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).color),
+        },
       ],
     },
   },
@@ -65,17 +153,32 @@ const CATEGORY_MAP: Array<{ match: RegExp; spec: AmazonCategorySpec }> = [
     spec: {
       productType: 'FASHION_JEWELRY',
       requiredFields: [
-        { key: 'material', label: 'Base/metal material', check: (p) => Boolean(p.material?.trim()) },
+        {
+          key: 'material',
+          label: 'Base/metal material',
+          check: (p) => Boolean(getEffectiveProductSpecs(p).material),
+        },
       ],
     },
   },
 ];
 
-export function resolveAmazonCategorySpec(category: string): AmazonCategorySpec {
-  const cat = category || '';
+export function resolveAmazonCategorySpec(
+  category: string,
+  titleOrDescription: string = ''
+): AmazonCategorySpec {
+  const combined = `${category || ''} ${titleOrDescription || ''}`.trim();
+  // Prioritize explicit product keywords (e.g. "Saree") before generic category names
   for (const entry of CATEGORY_MAP) {
-    if (entry.match.test(cat)) {
+    if (entry.match.test(titleOrDescription) || entry.match.test(category)) {
       return entry.spec;
+    }
+  }
+  if (combined) {
+    for (const entry of CATEGORY_MAP) {
+      if (entry.match.test(combined)) {
+        return entry.spec;
+      }
     }
   }
   return {
@@ -88,13 +191,18 @@ export function buildAmazonListingsItemPayload(
   product: IProduct,
   marketplaceId: string,
   basePublicUrl?: string
-): { productType: string; requirements: 'LISTING' | 'LISTING_PRODUCT_ONLY'; attributes: Record<string, any> } {
-  const spec = resolveAmazonCategorySpec(
-    product.optimizationResult?.recommendedCategory || product.category
-  );
-
+): {
+  productType: string;
+  requirements: 'LISTING' | 'LISTING_PRODUCT_ONLY';
+  attributes: Record<string, any>;
+} {
   const title = (product.generatedTitle || product.productNameOriginal || '').trim();
   const description = (product.generatedDescription || product.originalDescription || '').trim();
+  const spec = resolveAmazonCategorySpec(
+    product.optimizationResult?.recommendedCategory || product.category,
+    `${title} ${product.originalDescription || ''}`
+  );
+  const effective = getEffectiveProductSpecs(product);
   const bullets = (product.generatedFeatures || []).slice(0, 5);
 
   const imageUrl = product.originalImageUrl?.startsWith('http')
@@ -131,27 +239,27 @@ export function buildAmazonListingsItemPayload(
     ],
   };
 
-  if (product.color?.trim()) {
+  if (effective.color) {
     attributes.color = [
-      { value: product.color.trim(), language_tag: 'en_IN', marketplace_id: marketplaceId },
+      { value: effective.color, language_tag: 'en_IN', marketplace_id: marketplaceId },
     ];
   }
 
-  if (product.material?.trim()) {
+  if (effective.material) {
     attributes.material = [
-      { value: product.material.trim(), language_tag: 'en_IN', marketplace_id: marketplaceId },
+      { value: effective.material, language_tag: 'en_IN', marketplace_id: marketplaceId },
     ];
   }
 
-  if (product.dimensions?.trim()) {
+  if (effective.dimensions) {
     attributes.size = [
-      { value: product.dimensions.trim(), language_tag: 'en_IN', marketplace_id: marketplaceId },
+      { value: effective.dimensions, language_tag: 'en_IN', marketplace_id: marketplaceId },
     ];
   }
 
-  if (product.weight?.trim()) {
+  if (effective.weight) {
     attributes.item_weight_description = [
-      { value: product.weight.trim(), language_tag: 'en_IN', marketplace_id: marketplaceId },
+      { value: effective.weight, language_tag: 'en_IN', marketplace_id: marketplaceId },
     ];
   }
 
@@ -201,4 +309,3 @@ export function buildAmazonListingsItemPayload(
     attributes,
   };
 }
-

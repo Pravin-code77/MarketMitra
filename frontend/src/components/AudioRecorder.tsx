@@ -25,6 +25,8 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
   const audioChunksRef = useRef<Blob[]>([]);
   const timerIntervalRef = useRef<any>(null);
   const accumulatedTranscriptRef = useRef<string>('');
+  const isRecordingActiveRef = useRef<boolean>(false);
+  const hasFinalizedRef = useRef<boolean>(false);
 
   const languageLabels: Record<SourceLanguage, string> = {
     marathi: 'मराठी (Marathi)',
@@ -65,6 +67,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
     setLiveTranscript('');
     setLastSavedTranscript('');
     accumulatedTranscriptRef.current = '';
+    hasFinalizedRef.current = false;
 
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -78,6 +81,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
         recognition.lang = speechLangCodes[sourceLanguage] || 'en-IN';
 
         recognition.onstart = () => {
+          isRecordingActiveRef.current = true;
           setRecordingState('recording');
           setRecordingDuration(0);
           timerIntervalRef.current = setInterval(() => {
@@ -98,6 +102,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
         recognition.onerror = (event: any) => {
           console.warn('[SpeechRecognition] Event error:', event.error);
           if (event.error === 'not-allowed') {
+            isRecordingActiveRef.current = false;
             setRecordingState('error');
             setErrorMessage('Microphone access was denied. Please allow microphone permissions in your browser.');
             cleanupAudio();
@@ -105,8 +110,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
         };
 
         recognition.onend = () => {
-          // If stopped while in recording state
-          if (recordingState === 'recording') {
+          if (isRecordingActiveRef.current && !hasFinalizedRef.current) {
             finishSpeechCapture();
           }
         };
@@ -155,6 +159,9 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
   };
 
   const finishSpeechCapture = () => {
+    if (hasFinalizedRef.current) return;
+    hasFinalizedRef.current = true;
+    isRecordingActiveRef.current = false;
     if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     const capturedWords = accumulatedTranscriptRef.current.trim();
 
